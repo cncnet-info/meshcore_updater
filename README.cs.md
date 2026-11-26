@@ -6,6 +6,16 @@ Samostatný updater pro zařízení s čipem nRF52 a bootloaderem Nordic Legacy 
 
 Projekt vychází z původního updateru pro XIAO nRF52. [Původní repozitář](https://github.com/recrof/xiao_nrf52_updater)
 
+## Snímky webového rozhraní
+
+| Updater | Targets |
+| --- | --- |
+| [![Průběh aktualizace, signál cíle a záznam relace](img/screenshots/updater.png)](img/screenshots/updater.png) | [![Uložené cíle a nastavení BLE](img/screenshots/targets.png)](img/screenshots/targets.png) |
+
+| Firmware | Settings |
+| --- | --- |
+| [![Uložené balíčky firmwaru a využití úložiště](img/screenshots/firmware.png)](img/screenshots/firmware.png) | [![Uložené sítě Wi-Fi a přidání nové sítě](img/screenshots/settings.png)](img/screenshots/settings.png) |
+
 ## Desky a sestavení
 
 | Deska updateru | Profil PlatformIO |

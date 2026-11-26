@@ -10,6 +10,16 @@ as update targets.
 
 Based on the original [XIAO nRF52 updater](https://github.com/recrof/xiao_nrf52_updater).
 
+## Screenshots
+
+| Updater | Targets |
+| --- | --- |
+| [![Update progress, target signal, and session log](img/screenshots/updater.png)](img/screenshots/updater.png) | [![Saved targets and BLE configuration](img/screenshots/targets.png)](img/screenshots/targets.png) |
+
+| Firmware | Settings |
+| --- | --- |
+| [![Stored firmware bundles and flash usage](img/screenshots/firmware.png)](img/screenshots/firmware.png) | [![Saved Wi-Fi networks and network setup](img/screenshots/settings.png)](img/screenshots/settings.png) |
+
 ## Firmware Version
 
 The web header shows the running updater firmware version on every page.
