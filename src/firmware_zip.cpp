@@ -85,6 +85,15 @@ bool parse(const char* zip_path, Parsed* out, char* err, size_t err_len) {
     zip_reader::close();
     return false;
   }
+  size_t firmware_sections = 0;
+  for (JsonPair entry : m) {
+    if (strcmp(entry.key().c_str(), "dfu_version") != 0) ++firmware_sections;
+  }
+  if (firmware_sections != 1) {
+    snprintf(err, err_len, "manifest.json: expected exactly one firmware section");
+    zip_reader::close();
+    return false;
+  }
 
   // The legacy bootloader can't take SD+BL+App in one go (the Java reference
   // explicitly splits them across two connections), and we don't have a
@@ -108,9 +117,11 @@ bool parse(const char* zip_path, Parsed* out, char* err, size_t err_len) {
   } else if (m["bootloader"].is<JsonObject>()) {
     if (!resolve(m["bootloader"], &out->bin, &out->dat, err, err_len)) goto fail;
     out->type = TYPE_BOOTLOADER;
+    out->bl_size = out->bin.size;
   } else if (m["softdevice"].is<JsonObject>()) {
     if (!resolve(m["softdevice"], &out->bin, &out->dat, err, err_len)) goto fail;
     out->type = TYPE_SOFTDEVICE;
+    out->sd_size = out->bin.size;
   } else {
     snprintf(err, err_len, "manifest.json: no recognised firmware section");
     goto fail;

@@ -12,10 +12,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        env: [xiao_nrf52840, rak4631]
     steps:
       - uses: actions/checkout@v4
 
@@ -34,20 +30,8 @@ jobs:
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
-      - name: Build firmware (${{ matrix.env }})
-        run: pio run -e ${{ matrix.env }}
-
-      # Produce a drag-and-drop UF2 alongside the .hex and the nrfutil .zip.
-      # uf2conv lives in microsoft/uf2; fetched at build time so we don't
-      # vendor a copy here. It expects uf2families.json to sit next to it.
-      - name: Convert hex to UF2
-        run: |
-          curl -fsSL https://raw.githubusercontent.com/microsoft/uf2/master/utils/uf2conv.py     -o /tmp/uf2conv.py
-          curl -fsSL https://raw.githubusercontent.com/microsoft/uf2/master/utils/uf2families.json -o /tmp/uf2families.json
-          python3 /tmp/uf2conv.py \
-            -f 0xADA52840 \
-            -c .pio/build/${{ matrix.env }}/firmware.hex \
-            -o .pio/build/${{ matrix.env }}/firmware.uf2
+      - name: Build firmware (esp32_wrover)
+        run: pio run
 
       - name: Stage release artifacts
         run: |
@@ -55,16 +39,18 @@ jobs:
           # Tag pushes get versioned names; manual runs just use the build name.
           VER="${GITHUB_REF_NAME}"
           [[ "$GITHUB_REF" == refs/tags/* ]] || VER="dev-${GITHUB_SHA::7}"
-          BASE="updater-${{ matrix.env }}-${VER}"
-          cp .pio/build/${{ matrix.env }}/firmware.hex out/${BASE}.hex
-          cp .pio/build/${{ matrix.env }}/firmware.zip out/${BASE}.zip
-          cp .pio/build/${{ matrix.env }}/firmware.uf2 out/${BASE}.uf2
+          BASE="updater-esp32_wrover-${VER}"
+          cp .pio/build/esp32_wrover/firmware.bin out/${BASE}.bin
+          cp .pio/build/esp32_wrover/bootloader.bin out/${BASE}-bootloader.bin
+          cp .pio/build/esp32_wrover/partitions.bin out/${BASE}-partitions.bin
+          printf '0x1000 %s-bootloader.bin\n0x8000 %s-partitions.bin\n0x10000 %s.bin\n' \
+            "$BASE" "$BASE" "$BASE" > out/${BASE}-flash-offsets.txt
           ls -la out/
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: firmware-${{ matrix.env }}
+          name: firmware-esp32_wrover
           path: out/*
 
       - name: Create draft release

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
-#include <SdFat.h>
+#include <FS.h>
 
 // Minimal walker for STORED (uncompressed) ZIP files, which is what nrfutil
 // always produces (verified by the user). Walks Local File Headers from the
@@ -13,12 +13,15 @@ struct Entry {
   char     name[64];
   uint32_t data_offset;   // absolute byte offset in the archive
   uint32_t size;          // uncompressed size in bytes
+  uint32_t crc32;
 };
 
 // Opens `path` for read. Use the same Entry-based API to read its contents.
 // Only one archive can be open at a time. close() releases the handle.
 bool open(const char* path);
 void close();
+
+bool validate();
 
 // Iterate all entries. Call repeatedly; returns false when there are no more
 // entries (or on error).

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
-#include <bluefruit.h>
+#include "esp32/ble_transport.h"
 
 namespace ble_scanner {
 
@@ -11,12 +11,6 @@ struct Target {
   char           name[24];    // empty string if device didn't advertise a name
 };
 
-// Initialize the BLE central stack. Must be called once before scan() and the
-// later DFU client work. Safe to call after USB is up.
-//
-// `tx_power_dbm` is applied via Bluefruit.setTxPower(); invalid values
-// (outside the nRF52840's allowed list) are silently rejected by Bluefruit
-// and the default (0 dBm) stays in effect.
 void begin(int8_t tx_power_dbm = 0);
 
 // When true, every rejected advertisement is logged (with reason and MAC).

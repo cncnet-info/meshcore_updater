@@ -13,12 +13,12 @@ static void apply_defaults(Config* c) {
   c->ble_mac_set = false;
   memset(c->ble_mac, 0, sizeof(c->ble_mac));
   c->prn              = 8;
-  c->high_mtu         = true;
+  c->high_mtu         = false;
   c->retries          = 3;
   c->min_rssi         = -90;  // minimal viable signal
   c->retry_cooldown = 5;
   c->wedge_cooldown = 60;
-  c->tx_power       = 4;
+  c->tx_power       = 9;
   c->scan_timeout   = 0;     // 0 = infinite, scan forever
   c->scan_debug     = false;
 }
@@ -99,9 +99,7 @@ static void apply_kv(Config* c, const char* key, const char* val) {
     if (n >= 0 && n <= 600) c->wedge_cooldown = (uint16_t)n;
   } else if (!strcmp(key, "tx_power")) {
     int n = atoi(val);
-    // We don't enforce the allowed-values list here; Bluefruit::setTxPower
-    // will silently reject invalid values when we apply it.
-    if (n >= -40 && n <= 8) c->tx_power = (int8_t)n;
+    if (n >= -40 && n <= 9) c->tx_power = (int8_t)n;
   } else if (!strcmp(key, "scan_timeout")) {
     int n = atoi(val);
     if (n >= 0 && n <= 65535) c->scan_timeout = (uint16_t)n;
@@ -113,13 +111,15 @@ static void apply_kv(Config* c, const char* key, const char* val) {
 bool load() {
   apply_defaults(&s_current);
 
-  File f = storage::fs().open("CONFIG.TXT", O_RDONLY);
+  File f = storage::fs().open("/CONFIG.TXT", "r");
   if (!f) return false;
 
   char line[80];
   while (true) {
-    int n = f.fgets(line, sizeof(line));
-    if (n <= 0) break;
+    if (!f.available()) break;
+    int n = f.readBytesUntil('\n', line, sizeof(line) - 1);
+    line[n] = '\0';
+    if (n <= 0) continue;
     trim(line);
     if (line[0] == '\0' || line[0] == '#' || line[0] == ';') continue;
 
@@ -133,6 +133,40 @@ bool load() {
     apply_kv(&s_current, key, val);
   }
   f.close();
+  return true;
+}
+
+bool validate_text(const String& text, String& error) {
+  if (text.isEmpty() || text.length() > 4096) {
+    error = "Configuration must be 1-4096 bytes";
+    return false;
+  }
+  size_t line_length = 0;
+  for (size_t index = 0; index < text.length(); ++index) {
+    if (text[index] == '\0') {
+      error = "Configuration contains null characters";
+      return false;
+    }
+    if (text[index] == '\n') line_length = 0;
+    else if (++line_length > 78) {
+      error = "Configuration line is too long";
+      return false;
+    }
+  }
+  return true;
+}
+
+bool save_text(const String& text, String& error) {
+  if (!validate_text(text, error)) return false;
+  File file = storage::fs().open("/.config.new", "w");
+  bool written = file && file.print(text) == text.length();
+  file.close();
+  if (!written || !storage::fs().rename("/.config.new", "/CONFIG.TXT")) {
+    storage::fs().remove("/.config.new");
+    error = "Configuration write failed";
+    return false;
+  }
+  load();
   return true;
 }
 

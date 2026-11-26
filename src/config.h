@@ -68,6 +68,9 @@ struct Config {
 // Returns true if CONFIG.TXT was loaded, false if defaults were used.
 bool load();
 
+bool validate_text(const String& text, String& error);
+bool save_text(const String& text, String& error);
+
 const Config& current();
 
 }  // namespace config

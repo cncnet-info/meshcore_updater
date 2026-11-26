@@ -11,13 +11,12 @@ ble_name=4631 | DFU
 ble_mac=
 
 # Packet Receipt Notification cadence (writes per ACK from the peer).
-# 10 is the safe Nordic default. Higher = faster but risk overflowing the
-# peer's RX queue.
-prn=10
+# Recommended default: 8. Higher values may overflow the peer's RX queue.
+prn=8
 
-# Negotiate MTU 247 after connect (5–10x faster stream).
-# Some older bootloaders ignore the request and we fall back to 20 B writes.
-high_mtu=1
+# Keep MTU 23 (20 B payload) for bootloader compatibility.
+# Set to 1 to request MTU 247 only after testing with the target.
+high_mtu=0
 
 # Number of DFU attempts before giving up.
 retries=10
@@ -38,8 +37,6 @@ wedge_cooldown=60
 # the signal isn't strong enough to reliably stream.
 min_rssi=-70
 
-# BLE TX power in dBm. nRF52840 allowed values:
-#   -40, -20, -16, -12, -8, -4, 0, 2, 3, 4, 5, 6, 7, 8
-# Default 0. Crank to 8 for max range; anything not in the list is
-# silently rejected and the SoftDevice keeps the previous level.
+# BLE TX power in dBm, mapped to supported ESP32 levels from -12 to +9.
+# Default +9 is the maximum. Existing configuration values are retained.
 tx_power=8

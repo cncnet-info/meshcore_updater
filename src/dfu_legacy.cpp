@@ -1,7 +1,5 @@
 #include "dfu_legacy.h"
 
-#include <bluefruit.h>
-
 #include "logger.h"
 #include "zip_reader.h"
 
@@ -87,19 +85,26 @@ static void on_ctrl_notify(BLEClientCharacteristic* chr, uint8_t* data, uint16_t
 // ---------- Helpers ----------
 static bool wait_connected(uint32_t timeout_ms) {
   uint32_t deadline = millis() + timeout_ms;
-  while (!s_connected && (int32_t)(deadline - millis()) > 0) delay(20);
+  while (!s_connected && (int32_t)(deadline - millis()) > 0) {
+    esp32_ble::poll();
+    delay(20);
+  }
   return s_connected;
 }
 
 static bool wait_disconnected(uint32_t timeout_ms) {
   uint32_t deadline = millis() + timeout_ms;
-  while (s_connected && (int32_t)(deadline - millis()) > 0) delay(20);
+  while (s_connected && (int32_t)(deadline - millis()) > 0) {
+    esp32_ble::poll();
+    delay(20);
+  }
   return !s_connected;
 }
 
 static bool wait_notification(uint32_t timeout_ms) {
   uint32_t deadline = millis() + timeout_ms;
   while (!s_notif_ready && s_connected && (int32_t)(deadline - millis()) > 0) {
+    esp32_ble::poll();
     delay(20);
   }
   return s_notif_ready;
@@ -113,6 +118,7 @@ static uint8_t consume_response(uint8_t expected_op) {
   while (!s_response_ready &&
          s_connected &&
          (int32_t)(deadline - millis()) > 0) {
+    esp32_ble::poll();
     delay(20);
   }
 
@@ -187,6 +193,7 @@ static Result fail(Result r) {
 Result run(const ble_scanner::Target& target,
            const firmware_zip::Parsed& bundle,
            const config::Config& cfg) {
+  esp32_ble::prepare(cfg.high_mtu);
   Bluefruit.Central.setConnectCallback(on_connect);
   Bluefruit.Central.setDisconnectCallback(on_disconnect);
 
@@ -282,7 +289,10 @@ Result run(const ble_scanner::Target& target,
     // write_resp may fail because the peer disconnects before sending the
     // ATT response; that's expected and not an error.
     s_ctrl.write_resp(enter_bl, sizeof(enter_bl));
-    wait_disconnected(5000);
+    if (!wait_disconnected(5000)) {
+      logger::log("dfu: buttonless trigger did not disconnect peer");
+      return fail(Result::kTimeout);
+    }
     return Result::kButtonlessTriggered;
   }
 
